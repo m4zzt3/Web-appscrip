@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor Data Apps Script</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #eef2f3; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 25px; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #dfe6e9; padding: 15px; text-align: left; }
+        th { background-color: #00b894; color: white; text-transform: uppercase; font-size: 14px; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f2f6; }
+        .loading { text-align: center; font-weight: bold; color: #636e72; padding: 20px; }
+        .error { color: #d63031; background: #fab1a0; padding: 15px; border-radius: 5px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Data Dashboard</h2>
+    <div id="status" class="loading">Memuat data dari Google Sheets...</div>
+    <div id="error-msg" class="error" style="display:none;"></div>
+    
+    <div class="table-wrapper">
+        <table id="data-table" style="display:none;">
+            <thead><tr id="table-header"></tr></thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // URL Web App kamu
+    const url = "https://script.google.com/macros/s/AKfycbzNCGnUHioo9BT-Q4GEl9iicIoinLwP1zZ6sbm93V39RCYmWUI_s3SIl9GKGqcfL6m5eA/exec";
+
+    async function fetchData() {
+        const statusDiv = document.getElementById('status');
+        const errorDiv = document.getElementById('error-msg');
+        
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Network response was not ok');
+            
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                displayData(data);
+            } else {
+                statusDiv.innerText = "Data berhasil terhubung tapi isinya kosong.";
+            }
+        } catch (error) {
+            console.error("Fetch Error:", error);
+            statusDiv.style.display = 'none';
+            errorDiv.style.display = 'block';
+            errorDiv.innerText = "Gagal memuat data. Pastikan Apps Script sudah di-deploy sebagai 'Anyone'.";
+        }
+    }
+
+    function displayData(data) {
+        const headerRow = document.getElementById('table-header');
+        const bodyRows = document.getElementById('table-body');
+        const table = document.getElementById('data-table');
+        const status = document.getElementById('status');
+
+        // Reset konten
+        headerRow.innerHTML = "";
+        bodyRows.innerHTML = "";
+
+        // Buat Header
+        const headers = Object.keys(data[0]);
+        headers.forEach(header => {
+            const th = document.createElement('th');
+            th.innerText = header;
+            headerRow.appendChild(th);
+        });
+
+        // Buat Baris Data
+        data.forEach(item => {
+            const tr = document.createElement('tr');
+            headers.forEach(header => {
+                const td = document.createElement('td');
+                td.innerText = item[header] || "-";
+                tr.appendChild(td);
+            });
+            bodyRows.appendChild(tr);
+        });
+
+        status.style.display = 'none';
+        table.style.display = 'table';
+    }
+
+    fetchData();
+</script>
+
+</body>
+</html>
+
